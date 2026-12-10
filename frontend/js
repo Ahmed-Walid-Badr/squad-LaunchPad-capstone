@@ -1,0 +1,100 @@
+const BASE_API_URL = "http://localhost:3000/api";
+
+// Core request
+async function apiRequest(endpoint, options = {}) {
+  try {
+    const url = endpoint.startsWith("http")
+      ? endpoint
+      : `${BASE_API_URL}${endpoint}`;
+
+    const hasBody = options.body !== undefined && options.body !== null;
+
+    const config = {
+      ...options,
+      headers: {
+        Accept: "application/json",
+        ...(hasBody ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers || {}),
+      },
+    };
+
+    if (hasBody && typeof options.body === "object") {
+      config.body = JSON.stringify(options.body);
+    }
+
+    const response = await fetch(url, config);
+
+    if (!response.ok) {
+      throw new Error(
+        `API Error ${response.status}: ${response.statusText || "Request failed"}`
+      );
+    }
+
+    if (response.status === 204) {
+      return null;
+    }
+
+    const contentType = response.headers.get("Content-Type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error("Unexpected response format: expected JSON");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("API Request Failed:", error);
+    throw error;
+  }
+}
+
+// Main HTTP wrappers
+export function get(endpoint, options = {}) {
+  return apiRequest(endpoint, { ...options, method: "GET" });
+}
+
+export function post(endpoint, body, options = {}) {
+  return apiRequest(endpoint, { ...options, method: "POST", body });
+}
+
+export function patch(endpoint, body, options = {}) {
+  return apiRequest(endpoint, { ...options, method: "PATCH", body });
+}
+
+export function del(endpoint, options = {}) {
+  return apiRequest(endpoint, { ...options, method: "DELETE" });
+}
+
+// Read data - CS PathFinder
+export function getCareerTracks() {
+  return get("/career-tracks");
+}
+
+export function getRoadmapSteps(trackId) {
+  return get(`/roadmap-steps?track_id=${trackId}`);
+}
+
+export function getUserProgress(userId) {
+  return get(`/user-track-progress?user_id=${userId}`);
+}
+
+// Read data - Project Marketplace
+export function getOpenProjects() {
+  return get("/projects?status=open");
+}
+
+export async function getProjectApplicationsCount(projectId) {
+  const apps = await get(`/applications?project_id=${projectId}`);
+  return Array.isArray(apps) ? apps.length : 0;
+}
+
+export function getUserApplications(userId) {
+  return get(`/applications?applicant_id=${userId}`);
+}
+
+// Write data
+export function applyToProject(projectId, applicantId) {
+  return post("/applications", { project_id: projectId, applicant_id: applicantId });
+}
+
+export function updateStepStatus(progressId, status) {
+  return patch(`/user-track-progress/${progressId}`, { status });
+}
