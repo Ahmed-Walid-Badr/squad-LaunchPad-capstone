@@ -1,13 +1,2142 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS Pathfinder & Project Marketplace — Pure HTML & CSS UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & RESET
+    ========================================================================= */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-dark: #0f172a;
+      --bg-dark-elevated: #1e293b;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --text-inverse: #f8fafc;
+
+      --border-light: #e2e8f0;
+      --border-medium: #cbd5e1;
+
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --primary-border: #c7d2fe;
+
+      --emerald-bg: #dcfce7;
+      --emerald-text: #166534;
+      --emerald-border: #bbf7d0;
+      --emerald-solid: #059669;
+
+      --amber-bg: #fef3c7;
+      --amber-text: #92400e;
+      --amber-border: #fde68a;
+
+      --rose-bg: #ffe4e6;
+      --rose-text: #9f1239;
+      --rose-border: #fecdd3;
+      --rose-solid: #e11d48;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.14), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Visually hide state-controlling radios & checkboxes */
+    .sr-ctrl {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* =========================================================================
+       2. KEYFRAME ANIMATIONS (Spinners, Skeleton Pulse, Transitions)
+    ========================================================================= */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(79, 70, 229, 0.2);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .spinner-lg {
+      width: 34px;
+      height: 34px;
+      border-width: 3px;
+    }
+
+    .skeleton-box {
+      background-color: #e2e8f0;
+      border-radius: var(--radius-sm);
+      animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* =========================================================================
+       3. QA ASYNC STATE TOP BAR (Pure CSS Radio Pills)
+    ========================================================================= */
+    .qa-bar {
+      background-color: var(--bg-dark);
+      color: #cbd5e1;
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.75rem;
+      padding: 0.6rem 0;
+    }
+
+    .qa-bar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .qa-label-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .qa-badge {
+      background: rgba(99, 102, 241, 0.18);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      padding: 0.15rem 0.55rem;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .qa-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.375rem;
+    }
+
+    .qa-pill {
+      padding: 0.32rem 0.7rem;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-dark-elevated);
+      color: #cbd5e1;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .qa-pill:hover {
+      background-color: #334155;
+      color: #ffffff;
+    }
+
+    /* Highlight active QA state pill via :checked ~ */
+    #qa-normal:checked ~ .app-shell label[for="qa-normal"],
+    #qa-loading:checked ~ .app-shell label[for="qa-loading"],
+    #qa-empty:checked ~ .app-shell label[for="qa-empty"],
+    #qa-error:checked ~ .app-shell label[for="qa-error"] {
+      background-color: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    /* =========================================================================
+       4. MAIN HEADER, MODULE NAV & ROLE SWITCHER
+    ========================================================================= */
+    .main-header {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-top: 0.85rem;
+      padding-bottom: 0.85rem;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background-color: var(--primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Segmented Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-subtle);
+      padding: 0.25rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      gap: 0.25rem;
+      overflow-x: auto;
+    }
+
+    .nav-tab {
+      padding: 0.42rem 0.85rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-count {
+      background-color: #e2e8f0;
+      color: #334155;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.05rem 0.45rem;
+      border-radius: var(--radius-full);
+    }
+
+    #mod-pathfinder:checked ~ .app-shell label[for="mod-pathfinder"],
+    #mod-marketplace:checked ~ .app-shell label[for="mod-marketplace"],
+    #mod-applications:checked ~ .app-shell label[for="mod-applications"] {
+      background-color: var(--bg-surface);
+      color: var(--primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* Role Switcher & "+ New User" Trigger */
+    .role-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .role-switcher {
+      display: inline-flex;
+      background-color: var(--bg-subtle);
+      padding: 0.2rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+    }
+
+    .role-pill {
+      padding: 0.35rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .role-tag {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    .role-tag-creator {
+      background-color: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .role-tag-explorer {
+      background-color: var(--emerald-bg);
+      color: var(--emerald-text);
+    }
+
+    #role-creator:checked ~ .app-shell label[for="role-creator"],
+    #role-explorer:checked ~ .app-shell label[for="role-explorer"] {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* Role-dependent visibility rules */
+    .creator-only { display: none; }
+    .explorer-only { display: none; }
+
+    #role-creator:checked ~ .app-shell .creator-only { display: inline-flex; }
+    #role-creator:checked ~ .app-shell .creator-only-block { display: block; }
+    #role-explorer:checked ~ .app-shell .explorer-only { display: inline-flex; }
+    #role-explorer:checked ~ .app-shell .explorer-only-block { display: block; }
+
+    /* =========================================================================
+       5. BUTTONS & BADGES
+    ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.52rem 0.95rem;
+      border-radius: var(--radius-md);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      user-select: none;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-medium);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .btn-outline:hover {
+      background-color: var(--bg-page);
+      border-color: #94a3b8;
+    }
+
+    .btn-soft-indigo {
+      background-color: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+
+    .btn-soft-indigo:hover {
+      background-color: #e0e7ff;
+    }
+
+    .btn-disabled {
+      background-color: var(--bg-subtle);
+      color: #94a3b8;
+      border-color: var(--border-light);
+      cursor: not-allowed;
+    }
+
+    .btn-danger-outline {
+      background-color: #fff1f2;
+      color: var(--rose-text);
+      border-color: var(--rose-border);
+    }
+
+    .btn-danger-outline:hover {
+      background-color: var(--rose-bg);
+    }
+
+    .endpoint-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      background-color: #e2e8f0;
+      color: #334155;
+      padding: 0.18rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.65rem;
+      border-radius: var(--radius-full);
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .badge-open, .badge-completed, .badge-accepted {
+      background-color: var(--emerald-bg);
+      color: var(--emerald-text);
+    }
+
+    .badge-closed, .badge-not-started {
+      background-color: #e2e8f0;
+      color: #475569;
+    }
+
+    .badge-in-progress, .badge-pending {
+      background-color: var(--amber-bg);
+      color: var(--amber-text);
+    }
+
+    .badge-rejected {
+      background-color: var(--rose-bg);
+      color: var(--rose-text);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: currentColor;
+    }
+
+    /* =========================================================================
+       6. MAIN VIEWPORT & QA STATE VISIBILITY ENGINE
+    ========================================================================= */
+    .main-viewport {
+      flex: 1;
+      padding: 2rem 0 3rem;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .section-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .section-desc {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    /* Hide all module panels and QA state views by default */
+    .module-panel { display: none; animation: fadeSlideUp 0.2s ease-out; }
+    .state-view { display: none; }
+
+    /* Module switching */
+    #mod-pathfinder:checked ~ .app-shell #panel-pathfinder,
+    #mod-marketplace:checked ~ .app-shell #panel-marketplace,
+    #mod-applications:checked ~ .app-shell #panel-applications {
+      display: block;
+    }
+
+    /* QA Async State switching inside active modules */
+    #qa-normal:checked ~ .app-shell .view-normal,
+    #qa-loading:checked ~ .app-shell .view-loading,
+    #qa-empty:checked ~ .app-shell .view-empty,
+    #qa-error:checked ~ .app-shell .view-error {
+      display: block;
+    }
+
+    /* =========================================================================
+       7. RESPONSIVE CARD GRIDS & ROADMAP STEPPER (CS PATHFINDER)
+    ========================================================================= */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    @media (min-width: 768px) {
+      .card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .card-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1.4rem;
+      box-shadow: var(--shadow-xs);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card:hover {
+      border-color: #cbd5e1;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .card-body-text {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-top: 0.45rem;
+    }
+
+    .progress-wrapper {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--bg-subtle);
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 0.4rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background-color: var(--bg-subtle);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: var(--primary);
+      border-radius: var(--radius-full);
+    }
+
+    /* Track Roadmap Selector (Radio-controlled drill-down) */
+    .track-card-label {
+      cursor: pointer;
+    }
+
+    #track-select-1:checked ~ .app-shell label[for="track-select-1"],
+    #track-select-2:checked ~ .app-shell label[for="track-select-2"],
+    #track-select-3:checked ~ .app-shell label[for="track-select-3"] {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+    }
+
+    .roadmap-panel {
+      display: none;
+      margin-top: 1.75rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-xs);
+      animation: fadeSlideUp 0.2s ease-out;
+    }
+
+    #track-select-1:checked ~ .app-shell #roadmap-track-1,
+    #track-select-2:checked ~ .app-shell #roadmap-track-2,
+    #track-select-3:checked ~ .app-shell #roadmap-track-3 {
+      display: block;
+    }
+
+    .roadmap-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1.15rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .stepper-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      padding: 1rem 1.15rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-page);
+    }
+
+    .step-number {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      background-color: var(--bg-surface);
+      border: 2px solid var(--border-medium);
+      color: var(--text-primary);
+    }
+
+    .step-number.done {
+      background-color: var(--emerald-solid);
+      border-color: var(--emerald-solid);
+      color: #ffffff;
+    }
+
+    .step-number.active {
+      background-color: var(--amber-bg);
+      border-color: #f59e0b;
+      color: var(--amber-text);
+    }
+
+    .step-content {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    /* Interactive CSS Progress Status Segmented Control per step */
+    .step-status-group {
+      display: inline-flex;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 0.2rem;
+      gap: 0.2rem;
+    }
+
+    .step-status-opt {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.28rem 0.55rem;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.12s ease;
+    }
+
+    .step-status-opt:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-subtle);
+    }
+
+    /* Interactive radio-driven step status highlights */
+    #s1-not:checked ~ label[for="s1-not"],
+    #s2-not:checked ~ label[for="s2-not"],
+    #s3-not:checked ~ label[for="s3-not"] {
+      background-color: #e2e8f0;
+      color: #1e293b;
+    }
+
+    #s1-prog:checked ~ label[for="s1-prog"],
+    #s2-prog:checked ~ label[for="s2-prog"],
+    #s3-prog:checked ~ label[for="s3-prog"] {
+      background-color: var(--amber-bg);
+      color: var(--amber-text);
+    }
+
+    #s1-done:checked ~ label[for="s1-done"],
+    #s2-done:checked ~ label[for="s2-done"],
+    #s3-done:checked ~ label[for="s3-done"] {
+      background-color: var(--emerald-bg);
+      color: var(--emerald-text);
+    }
+
+    /* =========================================================================
+       8. PROJECT MARKETPLACE FILTERS, CARDS & FOREIGN-KEY TOOLTIP
+    ========================================================================= */
+    .filter-pills {
+      display: inline-flex;
+      background-color: var(--bg-surface);
+      padding: 0.25rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .filter-pill {
+      padding: 0.36rem 0.85rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill:hover {
+      color: var(--text-primary);
+    }
+
+    #proj-filter-all:checked ~ .app-shell label[for="proj-filter-all"],
+    #proj-filter-open:checked ~ .app-shell label[for="proj-filter-open"],
+    #proj-filter-closed:checked ~ .app-shell label[for="proj-filter-closed"] {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Filter cards via :checked */
+    #proj-filter-open:checked ~ .app-shell .project-card[data-status="closed"] {
+      display: none;
+    }
+
+    #proj-filter-closed:checked ~ .app-shell .project-card[data-status="open"] {
+      display: none;
+    }
+
+    .project-meta {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .project-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .card-actions {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--bg-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Pure-CSS Interactive "Apply Now" -> "Applied (pending)" Toggle */
+    .apply-confirmed-badge {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.48rem 0.75rem;
+      border-radius: var(--radius-md);
+      background-color: var(--amber-bg);
+      color: var(--amber-text);
+      border: 1px solid var(--amber-border);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    #apply-proj-2:checked ~ .app-shell label[for="apply-proj-2"] {
+      display: none;
+    }
+
+    #apply-proj-2:checked ~ .app-shell #applied-badge-proj-2 {
+      display: flex;
+    }
+
+    /* Pure-CSS Tooltip for Foreign Key 409 Delete Constraint */
+    .tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .tooltip-box {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      right: 0;
+      width: 230px;
+      background-color: var(--bg-dark);
+      color: #f8fafc;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      padding: 0.55rem 0.7rem;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(4px);
+      transition: all 0.15s ease;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .tooltip-wrap:hover .tooltip-box,
+    .tooltip-wrap:focus-within .tooltip-box {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    /* =========================================================================
+       9. APPLICATIONS TABLE (GET /users/:id/applications)
+    ========================================================================= */
+    .table-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      background-color: var(--bg-page);
+      padding: 0.85rem 1.25rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    td {
+      padding: 1rem 1.25rem;
+      font-size: 0.86rem;
+      border-bottom: 1px solid var(--bg-subtle);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* =========================================================================
+       10. ERROR BANNER, EMPTY STATE & LOADING SKELETONS
+    ========================================================================= */
+    .error-card {
+      max-width: 640px;
+      margin: 1rem auto;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--rose-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .error-card-header {
+      background-color: #fff1f2;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--rose-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .http-pill {
+      background-color: var(--rose-solid);
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+    }
+
+    .error-card-body {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .json-pre {
+      background-color: var(--bg-dark);
+      color: #e2e8f0;
+      padding: 0.95rem 1.1rem;
+      border-radius: var(--radius-md);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    .empty-card {
+      max-width: 540px;
+      margin: 1rem auto;
+      background-color: var(--bg-surface);
+      border: 1.5px dashed var(--border-medium);
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 0.9rem;
+    }
+
+    .loading-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      background-color: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-md);
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 1.15rem;
+    }
+
+    /* =========================================================================
+       11. PURE-CSS SLIDE-OVER DRAWER (GET /projects/:id/applications)
+    ========================================================================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.45);
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.22s ease;
+      z-index: 40;
+    }
+
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--bg-surface);
+      border-left: 1px solid var(--border-light);
+      box-shadow: var(--shadow-lg);
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #drawer-applicants:checked ~ .drawer-backdrop {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #drawer-applicants:checked ~ .drawer-panel {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 1.15rem 1.4rem;
+      border-bottom: 1px solid var(--border-light);
+      background-color: var(--bg-page);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-body {
+      padding: 1.4rem;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .applicant-card {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      background-color: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .applicant-actions {
+      display: flex;
+      gap: 0.5rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--bg-subtle);
+    }
+
+    .decision-btn {
+      flex: 1;
+      text-align: center;
+      padding: 0.4rem 0.6rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-page);
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+
+    /* Interactive Pure-CSS Accept / Reject Radio Controls inside Drawer */
+    #app2-pending:checked ~ .drawer-panel label[for="app2-pending"] {
+      background-color: var(--amber-bg);
+      color: var(--amber-text);
+      border-color: var(--amber-border);
+    }
+
+    #app2-accepted:checked ~ .drawer-panel label[for="app2-accepted"] {
+      background-color: var(--emerald-solid);
+      color: #ffffff;
+      border-color: var(--emerald-solid);
+    }
+
+    #app2-rejected:checked ~ .drawer-panel label[for="app2-rejected"] {
+      background-color: var(--rose-solid);
+      color: #ffffff;
+      border-color: var(--rose-solid);
+    }
+
+    /* =========================================================================
+       12. PURE-CSS MODALS (POST /projects & POST /users)
+    ========================================================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.2s ease;
+      z-index: 60;
+    }
+
+    .modal-box {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 460px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      transform: translateY(10px);
+      transition: transform 0.2s ease;
+    }
+
+    #modal-new-project:checked ~ #overlay-new-project,
+    #modal-new-user:checked ~ #overlay-new-user {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #modal-new-project:checked ~ #overlay-new-project .modal-box,
+    #modal-new-user:checked ~ #overlay-new-user .modal-box {
+      transform: translateY(0);
+    }
+
+    .modal-header {
+      padding: 1.1rem 1.4rem;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .form-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 0.58rem 0.8rem;
+      font-family: inherit;
+      font-size: 0.86rem;
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-input:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    /* HTML5 CSS Validation feedback without JS */
+    .form-input:not(:placeholder-shown):invalid {
+      border-color: var(--rose-solid);
+      background-color: #fff1f2;
+    }
+
+    .conflict-preview {
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-md);
+      background-color: #fff1f2;
+      border: 1px solid var(--rose-border);
+      color: var(--rose-text);
+      font-size: 0.76rem;
+      line-height: 1.45;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      padding-top: 0.5rem;
+    }
+
+    /* =========================================================================
+       13. FOOTER
+    ========================================================================= */
+    .main-footer {
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-light);
+      padding: 1rem 0;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+  </style>
 </head>
 <body>
 
-    <p>Hello! My name is Mahmoud.</p>
+  <!-- =========================================================================
+       HIDDEN PURE-CSS STATE CONTROLLERS (ZERO JAVASCRIPT)
+  ========================================================================== -->
+  <!-- 1. QA Async State Bar Controller -->
+  <input type="radio" name="qa-state" id="qa-normal" class="sr-ctrl" checked />
+  <input type="radio" name="qa-state" id="qa-loading" class="sr-ctrl" />
+  <input type="radio" name="qa-state" id="qa-empty" class="sr-ctrl" />
+  <input type="radio" name="qa-state" id="qa-error" class="sr-ctrl" />
+
+  <!-- 2. Module Navigation Controller -->
+  <input type="radio" name="active-module" id="mod-pathfinder" class="sr-ctrl" checked />
+  <input type="radio" name="active-module" id="mod-marketplace" class="sr-ctrl" />
+  <input type="radio" name="active-module" id="mod-applications" class="sr-ctrl" />
+
+  <!-- 3. Active User Role Controller -->
+  <input type="radio" name="active-role" id="role-creator" class="sr-ctrl" checked />
+  <input type="radio" name="active-role" id="role-explorer" class="sr-ctrl" />
+
+  <!-- 4. CS Pathfinder Selected Track Controller -->
+  <input type="radio" name="selected-track" id="track-select-1" class="sr-ctrl" checked />
+  <input type="radio" name="selected-track" id="track-select-2" class="sr-ctrl" />
+  <input type="radio" name="selected-track" id="track-select-3" class="sr-ctrl" />
+
+  <!-- 5. Project Marketplace Status Filter Controller (?status=) -->
+  <input type="radio" name="project-filter" id="proj-filter-all" class="sr-ctrl" checked />
+  <input type="radio" name="project-filter" id="proj-filter-open" class="sr-ctrl" />
+  <input type="radio" name="project-filter" id="proj-filter-closed" class="sr-ctrl" />
+
+  <!-- 6. Interactive Explorer "Apply Now" Toggle (POST /projects/2/applications) -->
+  <input type="checkbox" id="apply-proj-2" class="sr-ctrl" />
+
+  <!-- 7. Slide-Over Drawer & Modals Controllers -->
+  <input type="checkbox" id="drawer-applicants" class="sr-ctrl" />
+  <input type="checkbox" id="modal-new-project" class="sr-ctrl" />
+  <input type="checkbox" id="modal-new-user" class="sr-ctrl" />
+
+  <!-- =========================================================================
+       APPLICATION SHELL
+  ========================================================================== -->
+  <div class="app-shell" style="display: flex; flex-direction: column; min-height: 100vh;">
+
+    <!-- QA ASYNC STATE TOP BAR -->
+    <div class="qa-bar">
+      <div class="container qa-bar-inner">
+        <div class="qa-label-group">
+          <span class="qa-badge">Pure HTML + CSS • 0 JS</span>
+          <span>Simulate API Contract async states:</span>
+        </div>
+        <div class="qa-pills" role="group" aria-label="Async State Simulator">
+          <label for="qa-normal" class="qa-pill">Normal (Data)</label>
+          <label for="qa-loading" class="qa-pill">Loading (Skeletons/Spinners)</label>
+          <label for="qa-empty" class="qa-pill">Empty ([])</label>
+          <label for="qa-error" class="qa-pill">Error (404 / 500)</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN STICKY HEADER -->
+    <header class="main-header">
+      <div class="container header-inner">
+        <!-- Brand -->
+        <div class="brand-group">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">CS Pathfinder &amp; Marketplace</div>
+            <div class="brand-subtitle">Milestone 2 • Pure CSS Interactive Prototype</div>
+          </div>
+        </div>
+
+        <!-- Module Navigation Tabs -->
+        <nav class="nav-tabs" aria-label="Primary Modules">
+          <label for="mod-pathfinder" class="nav-tab">CS Pathfinder</label>
+          <label for="mod-marketplace" class="nav-tab">Project Marketplace</label>
+          <label for="mod-applications" class="nav-tab">
+            <span>My Applications</span>
+            <span class="nav-count">2</span>
+          </label>
+        </nav>
+
+        <!-- Role Switcher & "+ New User" Modal Trigger -->
+        <div class="role-controls">
+          <div class="role-switcher" role="group" aria-label="Switch Active User Role">
+            <label for="role-creator" class="role-pill">
+              <span>Mahmoud Waleed</span>
+              <span class="role-tag role-tag-creator">Creator</span>
+            </label>
+            <label for="role-explorer" class="role-pill">
+              <span>Ahmed Walid</span>
+              <span class="role-tag role-tag-explorer">Explorer</span>
+            </label>
+          </div>
+          <label for="modal-new-user" class="btn btn-outline">+ New User</label>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT VIEWPORT -->
+    <main class="main-viewport">
+      <div class="container">
+
+        <!-- ===================================================================
+             MODULE 1: CS PATHFINDER (GET /tracks, GET /tracks/:id, PUT progress)
+        ==================================================================== -->
+        <section id="panel-pathfinder" class="module-panel" aria-labelledby="heading-pathfinder">
+          <div class="section-header">
+            <div>
+              <div class="section-title-row">
+                <h1 id="heading-pathfinder" class="section-title">CS Pathfinder</h1>
+                <span class="endpoint-pill">GET /api/tracks</span>
+                <span class="endpoint-pill">GET /api/tracks/:id</span>
+              </div>
+              <p class="section-desc">Click any career track card below to inspect its ordered roadmap steps and update step progress.</p>
+            </div>
+          </div>
+
+          <!-- STATE 1: NORMAL (DATA) -->
+          <div class="state-view view-normal">
+            <div class="card-grid">
+              <!-- Track 1 Card -->
+              <label for="track-select-1" class="card track-card-label">
+                <div>
+                  <div class="card-top-row">
+                    <span class="badge" style="background: var(--primary-soft); color: var(--primary);">3 Steps</span>
+                    <span class="badge badge-in-progress">In Progress</span>
+                  </div>
+                  <h2 class="card-title">Frontend Development</h2>
+                  <p class="card-body-text">Build interactive and responsive websites.</p>
+                </div>
+                <div class="progress-wrapper">
+                  <div class="progress-meta">
+                    <span>Roadmap Progress (1/3)</span>
+                    <span>33%</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: 33%;"></div>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Track 2 Card -->
+              <label for="track-select-2" class="card track-card-label">
+                <div>
+                  <div class="card-top-row">
+                    <span class="badge" style="background: var(--primary-soft); color: var(--primary);">3 Steps</span>
+                    <span class="badge badge-in-progress">In Progress</span>
+                  </div>
+                  <h2 class="card-title">Backend Development</h2>
+                  <p class="card-body-text">Build server-side applications and APIs.</p>
+                </div>
+                <div class="progress-wrapper">
+                  <div class="progress-meta">
+                    <span>Roadmap Progress (2/3)</span>
+                    <span>67%</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: 67%;"></div>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Track 3 Card -->
+              <label for="track-select-3" class="card track-card-label">
+                <div>
+                  <div class="card-top-row">
+                    <span class="badge" style="background: var(--primary-soft); color: var(--primary);">3 Steps</span>
+                    <span class="badge badge-not-started">Not Started</span>
+                  </div>
+                  <h2 class="card-title">Cybersecurity</h2>
+                  <p class="card-body-text">Learn how to protect systems and networks.</p>
+                </div>
+                <div class="progress-wrapper">
+                  <div class="progress-meta">
+                    <span>Roadmap Progress (0/3)</span>
+                    <span>0%</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: 0%;"></div>
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Roadmap Stepper 1: Frontend Development -->
+            <div id="roadmap-track-1" class="roadmap-panel">
+              <div class="roadmap-header">
+                <div>
+                  <span class="endpoint-pill">GET /api/tracks/1 • PUT /api/users/:id/progress/:stepId</span>
+                  <h3 class="card-title" style="margin-top: 0.4rem;">Frontend Development — Ordered Roadmap</h3>
+                </div>
+                <span class="badge badge-in-progress">1 of 3 Completed</span>
+              </div>
+
+              <div class="stepper-list">
+                <!-- Step 1 -->
+                <div class="step-item">
+                  <div class="step-number done">1</div>
+                  <div class="step-content">
+                    <div>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--text-muted);">step_order: 1 • step_id: 1</div>
+                      <h4 style="font-size: 0.95rem; font-weight: 700;">HTML &amp; CSS</h4>
+                      <p style="font-size: 0.82rem; color: var(--text-secondary);">Learn website structure and styling.</p>
+                    </div>
+                    <div class="step-status-group" role="group" aria-label="Step 1 Status">
+                      <input type="radio" name="step1-status" id="s1-not" class="sr-ctrl" />
+                      <label for="s1-not" class="step-status-opt">not_started</label>
+                      <input type="radio" name="step1-status" id="s1-prog" class="sr-ctrl" />
+                      <label for="s1-prog" class="step-status-opt">in_progress</label>
+                      <input type="radio" name="step1-status" id="s1-done" class="sr-ctrl" checked />
+                      <label for="s1-done" class="step-status-opt">completed</label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="step-item">
+                  <div class="step-number active">2</div>
+                  <div class="step-content">
+                    <div>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--text-muted);">step_order: 2 • step_id: 2</div>
+                      <h4 style="font-size: 0.95rem; font-weight: 700;">JavaScript</h4>
+                      <p style="font-size: 0.82rem; color: var(--text-secondary);">Learn programming and DOM manipulation.</p>
+                    </div>
+                    <div class="step-status-group" role="group" aria-label="Step 2 Status">
+                      <input type="radio" name="step2-status" id="s2-not" class="sr-ctrl" />
+                      <label for="s2-not" class="step-status-opt">not_started</label>
+                      <input type="radio" name="step2-status" id="s2-prog" class="sr-ctrl" checked />
+                      <label for="s2-prog" class="step-status-opt">in_progress</label>
+                      <input type="radio" name="step2-status" id="s2-done" class="sr-ctrl" />
+                      <label for="s2-done" class="step-status-opt">completed</label>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="step-item">
+                  <div class="step-number">3</div>
+                  <div class="step-content">
+                    <div>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--text-muted);">step_order: 3 • step_id: 3</div>
+                      <h4 style="font-size: 0.95rem; font-weight: 700;">React</h4>
+                      <p style="font-size: 0.82rem; color: var(--text-secondary);">Build interactive user interfaces.</p>
+                    </div>
+                    <div class="step-status-group" role="group" aria-label="Step 3 Status">
+                      <input type="radio" name="step3-status" id="s3-not" class="sr-ctrl" checked />
+                      <label for="s3-not" class="step-status-opt">not_started</label>
+                      <input type="radio" name="step3-status" id="s3-prog" class="sr-ctrl" />
+                      <label for="s3-prog" class="step-status-opt">in_progress</label>
+                      <input type="radio" name="step3-status" id="s3-done" class="sr-ctrl" />
+                      <label for="s3-done" class="step-status-opt">completed</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Roadmap Stepper 2: Backend Development -->
+            <div id="roadmap-track-2" class="roadmap-panel">
+              <div class="roadmap-header">
+                <div>
+                  <span class="endpoint-pill">GET /api/tracks/2 • PUT /api/users/:id/progress/:stepId</span>
+                  <h3 class="card-title" style="margin-top: 0.4rem;">Backend Development — Ordered Roadmap</h3>
+                </div>
+                <span class="badge badge-in-progress">2 of 3 Completed</span>
+              </div>
+              <div class="stepper-list">
+                <div class="step-item">
+                  <div class="step-number done">1</div>
+                  <div class="step-content">
+                    <div>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--text-muted);">step_order: 1 • step_id: 4</div>
+                      <h4 style="font-size: 0.95rem; font-weight: 700;">Node.js &amp; Express</h4>
+                      <p style="font-size: 0.82rem; color: var(--text-secondary);">Build RESTful APIs and middleware pipelines.</p>
+                    </div>
+                    <span class="badge badge-completed">completed</span>
+                  </div>
+                </div>
+                <div class="step-item">
+                  <div class="step-number done">2</div>
+                  <div class="step-content">
+                    <div>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--text-muted);">step_order: 2 • step_id: 5</div>
+                      <h4 style="font-size: 0.95rem; font-weight: 700;">SQLite &amp; Relational Schemas</h4>
+                      <p style="font-size: 0.82rem; color: var(--text-secondary);">Enforce UNIQUE constraints and PRAGMA foreign_keys = ON.</p>
+                    </div>
+                    <span class="badge badge-completed">completed</span>
+                  </div>
+                </div>
+                <div class="step-item">
+                  <div class="step-number">3</div>
+                  <div class="step-content">
+                    <div>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--text-muted);">step_order: 3 • step_id: 6</div>
+                      <h4 style="font-size: 0.95rem; font-weight: 700;">API Validation &amp; Error Handling</h4>
+                      <p style="font-size: 0.82rem; color: var(--text-secondary);">Standardize 400, 404, 409, and 500 JSON error responses.</p>
+                    </div>
+                    <span class="badge badge-not-started">not_started</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Roadmap Stepper 3: Cybersecurity -->
+            <div id="roadmap-track-3" class="roadmap-panel">
+              <div class="roadmap-header">
+                <div>
+                  <span class="endpoint-pill">GET /api/tracks/3 • PUT /api/users/:id/progress/:stepId</span>
+                  <h3 class="card-title" style="margin-top: 0.4rem;">Cybersecurity — Ordered Roadmap</h3>
+                </div>
+                <span class="badge badge-not-started">0 of 3 Completed</span>
+              </div>
+              <div class="stepper-list">
+                <div class="step-item">
+                  <div class="step-number">1</div>
+                  <div class="step-content">
+                    <div>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--text-muted);">step_order: 1 • step_id: 7</div>
+                      <h4 style="font-size: 0.95rem; font-weight: 700;">Networking Fundamentals</h4>
+                      <p style="font-size: 0.82rem; color: var(--text-secondary);">Understand TCP/IP, DNS, HTTP, and firewalls.</p>
+                    </div>
+                    <span class="badge badge-not-started">not_started</span>
+                  </div>
+                </div>
+                <div class="step-item">
+                  <div class="step-number">2</div>
+                  <div class="step-content">
+                    <div>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--text-muted);">step_order: 2 • step_id: 8</div>
+                      <h4 style="font-size: 0.95rem; font-weight: 700;">Linux &amp; Bash Hardening</h4>
+                      <p style="font-size: 0.82rem; color: var(--text-secondary);">Manage permissions, processes, and system logs.</p>
+                    </div>
+                    <span class="badge badge-not-started">not_started</span>
+                  </div>
+                </div>
+                <div class="step-item">
+                  <div class="step-number">3</div>
+                  <div class="step-content">
+                    <div>
+                      <div class="mono" style="font-size: 0.7rem; color: var(--text-muted);">step_order: 3 • step_id: 9</div>
+                      <h4 style="font-size: 0.95rem; font-weight: 700;">Web Vulnerability Assessment</h4>
+                      <p style="font-size: 0.82rem; color: var(--text-secondary);">Mitigate OWASP Top 10 security risks.</p>
+                    </div>
+                    <span class="badge badge-not-started">not_started</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATE 2: LOADING (SKELETONS + SPINNER) -->
+          <div class="state-view view-loading">
+            <div class="loading-banner">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Simulating Slow 3G Network Latency — GET /api/tracks</span>
+            </div>
+            <div class="card-grid">
+              <div class="card">
+                <div class="skeleton-box" style="height: 20px; width: 65%; margin-bottom: 0.75rem;"></div>
+                <div class="skeleton-box" style="height: 14px; width: 100%; margin-bottom: 0.4rem;"></div>
+                <div class="skeleton-box" style="height: 14px; width: 80%; margin-bottom: 1.5rem;"></div>
+                <div class="skeleton-box" style="height: 8px; width: 100%;"></div>
+              </div>
+              <div class="card">
+                <div class="skeleton-box" style="height: 20px; width: 60%; margin-bottom: 0.75rem;"></div>
+                <div class="skeleton-box" style="height: 14px; width: 95%; margin-bottom: 0.4rem;"></div>
+                <div class="skeleton-box" style="height: 14px; width: 75%; margin-bottom: 1.5rem;"></div>
+                <div class="skeleton-box" style="height: 8px; width: 100%;"></div>
+              </div>
+              <div class="card">
+                <div class="skeleton-box" style="height: 20px; width: 55%; margin-bottom: 0.75rem;"></div>
+                <div class="skeleton-box" style="height: 14px; width: 90%; margin-bottom: 0.4rem;"></div>
+                <div class="skeleton-box" style="height: 14px; width: 70%; margin-bottom: 1.5rem;"></div>
+                <div class="skeleton-box" style="height: 8px; width: 100%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATE 3: EMPTY ([]) -->
+          <div class="state-view view-empty">
+            <div class="empty-card">
+              <div class="empty-icon">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                </svg>
+              </div>
+              <h3 class="card-title">No Career Tracks Available</h3>
+              <p class="card-body-text">GET /api/tracks returned an empty array <code class="mono">[]</code>. Seed <code class="mono">career_tracks</code> in <code class="mono">database/schema.sql</code> to populate roadmaps.</p>
+            </div>
+          </div>
+
+          <!-- STATE 4: ERROR (404 / 500) -->
+          <div class="state-view view-error">
+            <div class="error-card">
+              <div class="error-card-header">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <span class="http-pill">HTTP 404</span>
+                  <strong style="font-size: 0.85rem; color: var(--rose-text);">Track Not Found</strong>
+                </div>
+                <span class="mono" style="font-size: 0.72rem; color: var(--rose-text);">response.ok === false</span>
+              </div>
+              <div class="error-card-body">
+                <p style="font-size: 0.86rem; color: var(--text-primary); font-weight: 500;">Track with id 99 was not found</p>
+                <pre class="json-pre">{
+  "error": {
+    "status": 404,
+    "message": "Track with id 99 was not found"
+  }
+}</pre>
+                <div style="display: flex; justify-content: flex-end;">
+                  <label for="qa-normal" class="btn btn-primary">Retry Request</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             MODULE 2: PROJECT MARKETPLACE (GET /projects?status=, POST, DELETE)
+        ==================================================================== -->
+        <section id="panel-marketplace" class="module-panel" aria-labelledby="heading-marketplace">
+          <div class="section-header">
+            <div>
+              <div class="section-title-row">
+                <h1 id="heading-marketplace" class="section-title">Project Marketplace</h1>
+                <span class="endpoint-pill">GET /api/projects</span>
+                <span class="endpoint-pill">?status=open|closed</span>
+              </div>
+              <p class="section-desc">
+                <span class="creator-only">Viewing as <strong>Creator</strong>: Manage applicants, toggle open/closed status, or create new projects.</span>
+                <span class="explorer-only">Viewing as <strong>Explorer</strong>: Filter open projects and apply directly.</span>
+              </p>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem;">
+              <!-- Pure-CSS Filter Pills (?status=open | closed) -->
+              <div class="filter-pills" role="group" aria-label="Filter projects by status">
+                <label for="proj-filter-all" class="filter-pill">All (3)</label>
+                <label for="proj-filter-open" class="filter-pill">Open (2)</label>
+                <label for="proj-filter-closed" class="filter-pill">Closed (1)</label>
+              </div>
+
+              <!-- Creator-only "+ New Project" button -->
+              <label for="modal-new-project" class="btn btn-primary creator-only">+ New Project</label>
+            </div>
+          </div>
+
+          <!-- STATE 1: NORMAL (DATA) -->
+          <div class="state-view view-normal">
+            <div class="card-grid">
+
+              <!-- Project Card 1: SkillBridge (open, total_applications: 2) -->
+              <article class="card project-card" data-status="open">
+                <div>
+                  <div class="card-top-row">
+                    <span class="badge badge-open"><span class="status-dot"></span>open</span>
+                    <span class="mono" style="font-size: 0.72rem; color: var(--text-muted);">id: 1</span>
+                  </div>
+                  <h2 class="card-title">SkillBridge - Student Skill Exchange Platform</h2>
+                  <div class="project-meta">
+                    <div class="project-meta-row">
+                      <span>Creator: <strong>Mahmoud Waleed</strong></span>
+                    </div>
+                    <div class="project-meta-row">
+                      <span>Total Applications: <strong>2</strong></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-actions">
+                  <!-- Creator Actions -->
+                  <label for="drawer-applicants" class="btn btn-soft-indigo creator-only" style="flex: 1;">
+                    Manage Applicants (2)
+                  </label>
+                  <span class="btn btn-outline creator-only">Close</span>
+                  <div class="tooltip-wrap creator-only">
+                    <button type="button" class="btn btn-disabled" disabled aria-label="Delete blocked">Delete</button>
+                    <div class="tooltip-box">
+                      <strong>409 Conflict Protected:</strong> Cannot delete project while <code class="mono">total_applications &gt; 0</code> (Foreign key constraint).
+                    </div>
+                  </div>
+
+                  <!-- Explorer Actions (Ahmed Walid already accepted on Project 1) -->
+                  <span class="badge badge-accepted explorer-only" style="width: 100%; justify-content: center; padding: 0.5rem;">
+                    Applied • accepted
+                  </span>
+                </div>
+              </article>
+
+              <!-- Project Card 2: TrackMate (open, total_applications: 1) -->
+              <article class="card project-card" data-status="open">
+                <div>
+                  <div class="card-top-row">
+                    <span class="badge badge-open"><span class="status-dot"></span>open</span>
+                    <span class="mono" style="font-size: 0.72rem; color: var(--text-muted);">id: 2</span>
+                  </div>
+                  <h2 class="card-title">TrackMate - Smart Career Roadmap Planner</h2>
+                  <div class="project-meta">
+                    <div class="project-meta-row">
+                      <span>Creator: <strong>Mahmoud Waleed</strong></span>
+                    </div>
+                    <div class="project-meta-row">
+                      <span>Total Applications: <strong>1</strong></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-actions">
+                  <!-- Creator Actions -->
+                  <label for="drawer-applicants" class="btn btn-soft-indigo creator-only" style="flex: 1;">
+                    Manage Applicants (1)
+                  </label>
+                  <span class="btn btn-outline creator-only">Close</span>
+                  <div class="tooltip-wrap creator-only">
+                    <button type="button" class="btn btn-disabled" disabled aria-label="Delete blocked">Delete</button>
+                    <div class="tooltip-box">
+                      <strong>409 Conflict Protected:</strong> Cannot delete project while <code class="mono">total_applications &gt; 0</code>.
+                    </div>
+                  </div>
+
+                  <!-- Explorer Interactive Apply Now Toggle (POST /projects/2/applications) -->
+                  <label for="apply-proj-2" class="btn btn-primary explorer-only" style="width: 100%;">
+                    Apply Now
+                  </label>
+                  <div id="applied-badge-proj-2" class="apply-confirmed-badge explorer-only">
+                    <span>Applied • pending (201 Created)</span>
+                    <label for="apply-proj-2" style="text-decoration: underline; cursor: pointer; font-size: 0.7rem;">Undo</label>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Project Card 3: CampusConnect (closed, total_applications: 0) -->
+              <article class="card project-card" data-status="closed">
+                <div>
+                  <div class="card-top-row">
+                    <span class="badge badge-closed"><span class="status-dot"></span>closed</span>
+                    <span class="mono" style="font-size: 0.72rem; color: var(--text-muted);">id: 3</span>
+                  </div>
+                  <h2 class="card-title">CampusConnect - University Events &amp; Clubs Hub</h2>
+                  <div class="project-meta">
+                    <div class="project-meta-row">
+                      <span>Creator: <strong>Mahmoud Waleed</strong></span>
+                    </div>
+                    <div class="project-meta-row">
+                      <span>Total Applications: <strong>0</strong></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card-actions">
+                  <!-- Creator Actions (0 applications -> Delete allowed) -->
+                  <label for="drawer-applicants" class="btn btn-outline creator-only" style="flex: 1;">
+                    Applicants (0)
+                  </label>
+                  <span class="btn btn-outline creator-only">Reopen</span>
+                  <button type="button" class="btn btn-danger-outline creator-only">Delete</button>
+
+                  <!-- Explorer Actions -->
+                  <button type="button" class="btn btn-disabled explorer-only" style="width: 100%;" disabled>
+                    Applications Closed
+                  </button>
+                </div>
+              </article>
+
+            </div>
+          </div>
+
+          <!-- STATE 2: LOADING -->
+          <div class="state-view view-loading">
+            <div class="loading-banner">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Loading Projects — GET /api/projects</span>
+            </div>
+            <div class="card-grid">
+              <div class="card">
+                <div class="skeleton-box" style="height: 20px; width: 30%; margin-bottom: 0.85rem;"></div>
+                <div class="skeleton-box" style="height: 18px; width: 85%; margin-bottom: 1rem;"></div>
+                <div class="skeleton-box" style="height: 13px; width: 60%; margin-bottom: 1.5rem;"></div>
+                <div class="skeleton-box" style="height: 36px; width: 100%;"></div>
+              </div>
+              <div class="card">
+                <div class="skeleton-box" style="height: 20px; width: 30%; margin-bottom: 0.85rem;"></div>
+                <div class="skeleton-box" style="height: 18px; width: 80%; margin-bottom: 1rem;"></div>
+                <div class="skeleton-box" style="height: 13px; width: 55%; margin-bottom: 1.5rem;"></div>
+                <div class="skeleton-box" style="height: 36px; width: 100%;"></div>
+              </div>
+              <div class="card">
+                <div class="skeleton-box" style="height: 20px; width: 30%; margin-bottom: 0.85rem;"></div>
+                <div class="skeleton-box" style="height: 18px; width: 90%; margin-bottom: 1rem;"></div>
+                <div class="skeleton-box" style="height: 13px; width: 50%; margin-bottom: 1.5rem;"></div>
+                <div class="skeleton-box" style="height: 36px; width: 100%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATE 3: EMPTY ([]) -->
+          <div class="state-view view-empty">
+            <div class="empty-card">
+              <div class="empty-icon">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                </svg>
+              </div>
+              <h3 class="card-title">No Projects Match This Filter</h3>
+              <p class="card-body-text">GET /api/projects returned <code class="mono">[]</code>. Reset the status filter or create a new project.</p>
+              <div style="margin-top: 1.15rem;">
+                <label for="modal-new-project" class="btn btn-primary">+ Create First Project</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATE 4: ERROR (500) -->
+          <div class="state-view view-error">
+            <div class="error-card">
+              <div class="error-card-header">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <span class="http-pill">HTTP 500</span>
+                  <strong style="font-size: 0.85rem; color: var(--rose-text);">Internal Server Error</strong>
+                </div>
+                <span class="mono" style="font-size: 0.72rem; color: var(--rose-text);">response.ok === false</span>
+              </div>
+              <div class="error-card-body">
+                <p style="font-size: 0.86rem; color: var(--text-primary); font-weight: 500;">Unexpected server error while querying projects</p>
+                <pre class="json-pre">{
+  "error": {
+    "status": 500,
+    "message": "Unexpected server error while querying projects"
+  }
+}</pre>
+                <div style="display: flex; justify-content: flex-end;">
+                  <label for="qa-normal" class="btn btn-primary">Retry Request</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             MODULE 3: MY APPLICATIONS (GET /users/:id/applications)
+        ==================================================================== -->
+        <section id="panel-applications" class="module-panel" aria-labelledby="heading-applications">
+          <div class="section-header">
+            <div>
+              <div class="section-title-row">
+                <h1 id="heading-applications" class="section-title">My Applications</h1>
+                <span class="endpoint-pill">GET /api/users/:id/applications</span>
+              </div>
+              <p class="section-desc">Track submitted project applications and their live review status (<code class="mono">pending</code>, <code class="mono">accepted</code>, <code class="mono">rejected</code>).</p>
+            </div>
+            <label for="mod-marketplace" class="btn btn-soft-indigo">Browse Open Projects &rarr;</label>
+          </div>
+
+          <!-- STATE 1: NORMAL -->
+          <div class="state-view view-normal">
+            <div class="table-card">
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Application ID</th>
+                      <th>Project Title</th>
+                      <th>Project ID</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono" style="color: var(--text-muted);">#1</td>
+                      <td><strong>SkillBridge - Student Skill Exchange Platform</strong></td>
+                      <td class="mono" style="color: var(--text-muted);">project_id: 1</td>
+                      <td><span class="badge badge-accepted">accepted</span></td>
+                    </tr>
+                    <tr>
+                      <td class="mono" style="color: var(--text-muted);">#3</td>
+                      <td><strong>TrackMate - Smart Career Roadmap Planner</strong></td>
+                      <td class="mono" style="color: var(--text-muted);">project_id: 2</td>
+                      <td><span class="badge badge-pending">pending</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATE 2: LOADING -->
+          <div class="state-view view-loading">
+            <div class="card" style="align-items: center; padding: 3rem 1.5rem; text-align: center;">
+              <span class="spinner spinner-lg" aria-hidden="true"></span>
+              <p style="margin-top: 0.85rem; font-size: 0.88rem; font-weight: 600; color: var(--text-secondary);">
+                Fetching applications from GET /api/users/2/applications...
+              </p>
+            </div>
+          </div>
+
+          <!-- STATE 3: EMPTY ([]) -->
+          <div class="state-view view-empty">
+            <div class="empty-card">
+              <div class="empty-icon">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <h3 class="card-title">No Applications Submitted Yet</h3>
+              <p class="card-body-text">GET /api/users/:id/applications returned <code class="mono">[]</code>. Explore open projects in the Marketplace to submit your first application.</p>
+              <div style="margin-top: 1.15rem;">
+                <label for="mod-marketplace" class="btn btn-primary">Explore Open Projects</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- STATE 4: ERROR (404) -->
+          <div class="state-view view-error">
+            <div class="error-card">
+              <div class="error-card-header">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <span class="http-pill">HTTP 404</span>
+                  <strong style="font-size: 0.85rem; color: var(--rose-text);">User Not Found</strong>
+                </div>
+                <span class="mono" style="font-size: 0.72rem; color: var(--rose-text);">response.ok === false</span>
+              </div>
+              <div class="error-card-body">
+                <p style="font-size: 0.86rem; color: var(--text-primary); font-weight: 500;">User with id 99 was not found</p>
+                <pre class="json-pre">{
+  "error": {
+    "status": 404,
+    "message": "User with id 99 was not found"
+  }
+}</pre>
+                <div style="display: flex; justify-content: flex-end;">
+                  <label for="qa-normal" class="btn btn-primary">Retry Request</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="main-footer">
+      <div class="container footer-inner">
+        <span>Aligned with <code class="mono">docs/apicontract.md</code> • Base URL: <code class="mono">http://localhost:3000/api</code></span>
+        <span>100% Pure HTML5 &amp; CSS3 • Zero JavaScript</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       SLIDE-OVER DRAWER: PROJECT APPLICANTS (GET /projects/1/applications)
+  ========================================================================== -->
+  <label for="drawer-applicants" class="drawer-backdrop" aria-label="Close applicants drawer"></label>
+  <aside class="drawer-panel" aria-label="Project Applicants">
+    <div class="drawer-header">
+      <div>
+        <span class="endpoint-pill">GET /api/projects/1/applications</span>
+        <h2 class="card-title" style="margin-top: 0.35rem;">SkillBridge Applicants</h2>
+      </div>
+      <label for="drawer-applicants" class="btn btn-outline" style="padding: 0.35rem 0.65rem;">✕</label>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Applicant 1 -->
+      <div class="applicant-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <h3 style="font-size: 0.92rem; font-weight: 700;">Ahmed Walid</h3>
+            <span class="mono" style="font-size: 0.72rem; color: var(--text-muted);">application_id: 1</span>
+          </div>
+          <span class="badge badge-accepted">accepted</span>
+        </div>
+        <div class="applicant-actions">
+          <span class="decision-btn" style="background: var(--emerald-solid); color: #fff; border-color: var(--emerald-solid);">Accepted</span>
+          <span class="decision-btn">Reject</span>
+        </div>
+      </div>
+
+      <!-- Applicant 2 (Interactive Pure-CSS Radio Decision Toggle for PUT /applications/2) -->
+      <div class="applicant-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <h3 style="font-size: 0.92rem; font-weight: 700;">Youssef Mohamed</h3>
+            <span class="mono" style="font-size: 0.72rem; color: var(--text-muted);">application_id: 2 • PUT /applications/2</span>
+          </div>
+        </div>
+        <div class="applicant-actions" role="group" aria-label="Update Application 2 Status">
+          <input type="radio" name="app2-decision" id="app2-pending" class="sr-ctrl" checked />
+          <label for="app2-pending" class="decision-btn">Pending</label>
+
+          <input type="radio" name="app2-decision" id="app2-accepted" class="sr-ctrl" />
+          <label for="app2-accepted" class="decision-btn">Accept</label>
+
+          <input type="radio" name="app2-decision" id="app2-rejected" class="sr-ctrl" />
+          <label for="app2-rejected" class="decision-btn">Reject</label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =========================================================================
+       MODAL 1: CREATE NEW PROJECT (POST /projects)
+  ========================================================================== -->
+  <div id="overlay-new-project" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-proj-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-proj-title" class="card-title">Create New Project</h2>
+          <span class="endpoint-pill">POST /api/projects</span>
+        </div>
+        <label for="modal-new-project" class="btn btn-outline" style="padding: 0.3rem 0.6rem;">✕</label>
+      </div>
+      <form class="modal-body" action="#panel-marketplace">
+        <div class="form-group">
+          <label for="inp-proj-title" class="form-label">Project Title <span style="color: var(--rose-solid);">*</span></label>
+          <input id="inp-proj-title" class="form-input" type="text" placeholder="e.g., StudyBuddy - Peer Tutoring App" required minlength="3" />
+        </div>
+
+        <div class="form-group">
+          <label for="inp-proj-status" class="form-label">Status (Defaults to <code class="mono">open</code>)</label>
+          <select id="inp-proj-status" class="form-select">
+            <option value="open" selected>open</option>
+            <option value="closed">closed</option>
+          </select>
+        </div>
+
+        <div style="padding: 0.7rem 0.85rem; border-radius: var(--radius-md); background: var(--bg-page); border: 1px solid var(--border-light); font-size: 0.78rem; display: flex; justify-content: space-between;">
+          <span style="color: var(--text-secondary);">Authenticated <code class="mono">creator_id</code>:</span>
+          <strong>1 (Mahmoud Waleed)</strong>
+        </div>
+
+        <div class="modal-footer">
+          <label for="modal-new-project" class="btn btn-outline">Cancel</label>
+          <label for="modal-new-project" class="btn btn-primary">Save Project (201)</label>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: CREATE NEW USER (POST /users)
+  ========================================================================== -->
+  <div id="overlay-new-user" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-user-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-user-title" class="card-title">Create New User</h2>
+          <span class="endpoint-pill">POST /api/users</span>
+        </div>
+        <label for="modal-new-user" class="btn btn-outline" style="padding: 0.3rem 0.6rem;">✕</label>
+      </div>
+      <form class="modal-body" action="#panel-pathfinder">
+        <div class="conflict-preview">
+          <strong>409 Conflict Constraint Preview:</strong> Submitting an email already registered in <code class="mono">users.email</code> returns <code class="mono">HTTP 409 Conflict</code>.
+        </div>
+
+        <div class="form-group">
+          <label for="inp-user-name" class="form-label">Full Name <span style="color: var(--rose-solid);">*</span></label>
+          <input id="inp-user-name" class="form-input" type="text" placeholder="e.g., Sara Ahmed" required minlength="2" />
+        </div>
+
+        <div class="form-group">
+          <label for="inp-user-email" class="form-label">Email Address <span style="color: var(--rose-solid);">*</span></label>
+          <input id="inp-user-email" class="form-input" type="email" placeholder="e.g., sara@example.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="inp-user-role" class="form-label">Role <span style="color: var(--rose-solid);">*</span></label>
+          <select id="inp-user-role" class="form-select">
+            <option value="explorer" selected>explorer</option>
+            <option value="creator">creator</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <label for="modal-new-user" class="btn btn-outline">Cancel</label>
+          <label for="modal-new-user" class="btn btn-primary">Create User (201)</label>
+        </div>
+      </form>
+    </div>
+  </div>
 
 </body>
 </html>
