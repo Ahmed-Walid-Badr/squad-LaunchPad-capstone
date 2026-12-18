@@ -1,0 +1,27 @@
+{
+  "name": "squad-launchpad-capstone",
+  "version": "1.0.0",
+  "description": "| Member Name | GitHub Username | Assigned Squad Role | Primary Module Ownership |\r | :--- | :--- | :--- | :--- |\r | Ahmed Walid | `@Ahmed-Walid-Badr` | Product & UI/UX Lead | Wireframes, Semantic HTML, Responsive CSS |\r | Youssef Mohamed | `@yoyomosman2015-dotcom` | Frontend State & Logic Lead | JS DOM/Events, `localStorage`, Client State |\r | Mahmoud Waleed | `@mahmoud-soliman-mas` | Backend & Data Lead | Data Modeling, JSON Schemas, Future API & DB |\r | Ahmed Walid | `@Ahmed-Walid-Badr` | Git & QA Release Lead | Repo Governance, Branch Protection, PR Reviews |",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ahmed-Walid-Badr/squad-LaunchPad-capstone.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Ahmed-Walid-Badr/squad-LaunchPad-capstone/issues"
+  },
+  "homepage": "https://github.com/Ahmed-Walid-Badr/squad-LaunchPad-capstone#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
