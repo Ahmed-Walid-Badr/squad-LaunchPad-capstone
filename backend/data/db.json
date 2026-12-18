@@ -1,0 +1,169 @@
+{
+  "career_tracks": [
+    {
+      "id": 1,
+      "title": "Frontend Development",
+      "description": "Build interactive and responsive websites."
+    },
+    {
+      "id": 2,
+      "title": "Backend Development",
+      "description": "Build server-side applications and APIs."
+    },
+    {
+      "id": 3,
+      "title": "Cybersecurity",
+      "description": "Learn how to protect systems and networks."
+    },
+    {
+      "id": 4,
+      "title": "UI UX Design",
+      "description": "Learn UI UX design from beginner to advanced"
+    }
+  ],
+  "roadmap_steps": [
+    {
+      "id": 1,
+      "track_id": 1,
+      "title": "HTML & CSS",
+      "description": "Learn website structure and styling.",
+      "step_order": 1
+    },
+    {
+      "id": 2,
+      "track_id": 1,
+      "title": "JavaScript",
+      "description": "Learn programming and DOM manipulation.",
+      "step_order": 2
+    },
+    {
+      "id": 3,
+      "track_id": 1,
+      "title": "React",
+      "description": "Build interactive user interfaces.",
+      "step_order": 3
+    },
+    {
+      "id": 4,
+      "track_id": 2,
+      "title": "Programming Basics",
+      "description": "Learn programming fundamentals.",
+      "step_order": 1
+    },
+    {
+      "id": 5,
+      "track_id": 2,
+      "title": "SQL & Databases",
+      "description": "Learn database design and SQL.",
+      "step_order": 2
+    },
+    {
+      "id": 6,
+      "track_id": 2,
+      "title": "Node.js",
+      "description": "Learn backend development with Node.js.",
+      "step_order": 3
+    },
+    {
+      "id": 7,
+      "track_id": 3,
+      "title": "Networking Basics",
+      "description": "Understand computer networks.",
+      "step_order": 1
+    },
+    {
+      "id": 8,
+      "track_id": 3,
+      "title": "Linux Fundamentals",
+      "description": "Learn Linux commands and systems.",
+      "step_order": 2
+    },
+    {
+      "id": 9,
+      "track_id": 3,
+      "title": "Security Fundamentals",
+      "description": "Learn basic security concepts.",
+      "step_order": 3
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "full_name": "Mahmoud Waleed",
+      "email": "mahmoud00m99@gmail.com",
+      "role": "creator"
+    },
+    {
+      "id": 2,
+      "full_name": "Ahmed Walid",
+      "email": "ahmedwalid12208@gmail.com",
+      "role": "explorer"
+    },
+    {
+      "id": 3,
+      "full_name": "Youssef Mohamed",
+      "email": "yoyomosman2015@gmail.com",
+      "role": "explorer"
+    }
+  ],
+  "user_track_progress": [
+    {
+      "id": 1,
+      "user_id": 1,
+      "step_id": 1,
+      "status": "completed"
+    },
+    {
+      "id": 2,
+      "user_id": 2,
+      "step_id": 2,
+      "status": "in_progress"
+    },
+    {
+      "id": 3,
+      "user_id": 3,
+      "step_id": 4,
+      "status": "completed"
+    }
+  ],
+  "projects": [
+    {
+      "id": 1,
+      "creator_id": 1,
+      "title": "SkillBridge - Student Skill Exchange Platform",
+      "status": "open"
+    },
+    {
+      "id": 2,
+      "creator_id": 1,
+      "title": "TrackMate - Smart Career Roadmap Planner",
+      "status": "open"
+    },
+    {
+      "id": 3,
+      "creator_id": 1,
+      "title": "CampusConnect - University Events & Clubs Hub",
+      "status": "closed"
+    }
+  ],
+  "applications": [
+    {
+      "id": 1,
+      "project_id": 1,
+      "applicant_id": 2,
+      "status": "accepted"
+    },
+    {
+      "id": 2,
+      "project_id": 1,
+      "applicant_id": 3,
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "project_id": 2,
+      "applicant_id": 3,
+      "status": "pending"
+    }
+  ]
+}
