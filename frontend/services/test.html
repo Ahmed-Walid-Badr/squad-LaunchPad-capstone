@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API &amp; State Sandbox (test.html)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
+    <!-- Header -->
+    <header class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-xl font-bold">Frontend Sandbox / Smoke Test</h1>
+        <span class="mono text-xs bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-md">
+          module: ./apiService.js
+        </span>
+      </div>
+      <p class="text-sm text-slate-600">
+        Independent test harness for state, numeric IDs, reload-after-write, and optimistic delete rollback (409 vs. success).
+      </p>
+    </header>
+
+    <!-- Status / Log Console -->
+    <section class="bg-slate-900 text-slate-100 rounded-xl p-4 space-y-2" aria-label="Status Console">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3 text-xs mono">
+          <span id="status-badge" class="bg-slate-700 text-slate-100 px-2 py-0.5 rounded">IDLE</span>
+          <span id="http-status-readout" class="text-slate-300">HTTP: -</span>
+          <span id="rollback-readout" class="text-amber-300">Rollback: -</span>
+        </div>
+        <button id="clear-log-btn" type="button" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded-lg">
+          Clear Log
+        </button>
+      </div>
+      <pre id="log-console" class="mono text-xs leading-relaxed max-h-56 overflow-y-auto p-3 bg-slate-950 rounded-lg border border-slate-800">Ready.</pre>
+    </section>
+
+    <!-- Forms & Controls Grid -->
+    <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="CRUD Controls">
+      <!-- 1. Create User -->
+      <form id="form-create-user" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <h2 class="font-semibold text-sm">1. Create User</h2>
+        <input name="full_name" type="text" required placeholder="full_name" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input name="email" type="email" required placeholder="email" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input name="role" type="text" required placeholder="role (creator | explorer)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">
+          Create User
+        </button>
+      </form>
+
+      <!-- 2. Create Project -->
+      <form id="form-create-project" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <h2 class="font-semibold text-sm">2. Create Project</h2>
+        <input name="creator_id" type="number" required placeholder="creator_id (Number())" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mono" />
+        <input name="title" type="text" required placeholder="title" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input name="status" type="text" placeholder="status (open | closed, optional)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">
+          Create + Reload Projects
+        </button>
+      </form>
+
+      <!-- 3. Edit Project -->
+      <form id="form-edit-project" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <h2 class="font-semibold text-sm">3. Edit Project</h2>
+        <input name="project_id" type="number" required placeholder="project_id (Number())" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mono" />
+        <input name="title" type="text" placeholder="new title (optional)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <input name="status" type="text" placeholder="new status (open | closed)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">
+          Edit + Reload Projects
+        </button>
+      </form>
+
+      <!-- 4. Apply to Project -->
+      <form id="form-apply-project" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <h2 class="font-semibold text-sm">4. Apply to Project</h2>
+        <input name="project_id" type="number" required placeholder="project_id (Number())" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mono" />
+        <input name="applicant_id" type="number" required placeholder="applicant_id (Number())" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mono" />
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-2 rounded-lg">
+          Apply
+        </button>
+      </form>
+
+      <!-- 5. Accept / Reject Application -->
+      <form id="form-application-decision" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <h2 class="font-semibold text-sm">5. Accept / Reject Application</h2>
+        <input name="application_id" type="number" required placeholder="application_id (Number())" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mono" />
+        <div class="flex gap-2">
+          <button type="submit" data-decision="accepted" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-2 rounded-lg">
+            Accept
+          </button>
+          <button type="submit" data-decision="rejected" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium py-2 rounded-lg">
+            Reject
+          </button>
+        </div>
+      </form>
+
+      <!-- 6. Update Progress -->
+      <form id="form-update-progress" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <h2 class="font-semibold text-sm">6. Update Progress</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <input name="user_id" type="number" required placeholder="user_id (Number())" class="border border-slate-300 rounded-lg px-3 py-2 text-sm mono" />
+          <input name="step_id" type="number" required placeholder="step_id (Number())" class="border border-slate-300 rounded-lg px-3 py-2 text-sm mono" />
+        </div>
+        <input name="status" type="text" required placeholder="not_started | in_progress | completed" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">
+          Update Progress
+        </button>
+      </form>
+    </section>
+
+    <!-- Optimistic Delete & Reload Controls -->
+    <section class="bg-white border border-slate-200 rounded-xl p-4 space-y-3" aria-label="Optimistic Delete and Reload">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-semibold text-sm">Optimistic Delete &amp; Reload Controls</h2>
+        <button id="reload-projects-btn" type="button" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-lg">
+          Reload Projects
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="delete-project-id" type="number" placeholder="project_id to delete (Number())" class="border border-slate-300 rounded-lg px-3 py-2 text-sm mono w-64" />
+        <button id="optimistic-delete-btn" type="button" class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+          Optimistic Delete
+        </button>
+        <label class="inline-flex items-center gap-2 text-xs text-slate-600 ml-auto cursor-pointer">
+          <input id="simulate-409-toggle" type="checkbox" class="rounded border-slate-300" />
+          <span>Simulate 409 Conflict (for offline rollback check)</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Data Sections -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Data Sections">
+      <!-- Tracks -->
+      <article class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-sm">Tracks</h2>
+          <button id="load-tracks-btn" type="button" class="text-xs border border-slate-300 px-2.5 py-1 rounded-md hover:bg-slate-50">Load</button>
+        </div>
+        <div id="tracks-loading" class="hidden text-xs text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg">Loading tracks...</div>
+        <div id="tracks-empty" class="hidden text-xs text-slate-500 bg-slate-100 px-3 py-2 rounded-lg">Empty: no tracks yet.</div>
+        <div id="tracks-error" class="hidden text-xs text-rose-700 bg-rose-50 px-3 py-2 rounded-lg"></div>
+        <div id="tracks-content" class="mono text-xs space-y-1"></div>
+      </article>
+
+      <!-- Track Steps -->
+      <article class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-semibold text-sm">Track Steps</h2>
+          <div class="flex items-center gap-1.5">
+            <input id="track-steps-track-id" type="number" placeholder="track_id" class="w-24 border border-slate-300 rounded-md px-2 py-1 text-xs mono" />
+            <button id="load-track-steps-btn" type="button" class="text-xs border border-slate-300 px-2.5 py-1 rounded-md hover:bg-slate-50">Load</button>
+          </div>
+        </div>
+        <div id="track-steps-loading" class="hidden text-xs text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg">Loading track steps...</div>
+        <div id="track-steps-empty" class="hidden text-xs text-slate-500 bg-slate-100 px-3 py-2 rounded-lg">Empty: no steps yet.</div>
+        <div id="track-steps-error" class="hidden text-xs text-rose-700 bg-rose-50 px-3 py-2 rounded-lg"></div>
+        <div id="TrackSteps" class="mono text-xs space-y-1"></div>
+      </article>
+
+      <!-- Projects -->
+      <article class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-sm">Projects</h2>
+          <span class="text-xs text-slate-400 mono">creator_name, total_applications</span>
+        </div>
+        <div id="projects-loading" class="hidden text-xs text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg">Loading projects...</div>
+        <div id="projects-empty" class="hidden text-xs text-slate-500 bg-slate-100 px-3 py-2 rounded-lg">Empty: no projects yet.</div>
+        <div id="projects-error" class="hidden text-xs text-rose-700 bg-rose-50 px-3 py-2 rounded-lg"></div>
+        <div id="projects-content" class="mono text-xs space-y-1"></div>
+      </article>
+
+      <!-- Project Applications -->
+      <article class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-semibold text-sm">Applications</h2>
+          <div class="flex items-center gap-1.5">
+            <input id="applications-project-id" type="number" placeholder="project_id" class="w-24 border border-slate-300 rounded-md px-2 py-1 text-xs mono" />
+            <button id="load-applications-btn" type="button" class="text-xs border border-slate-300 px-2.5 py-1 rounded-md hover:bg-slate-50">Load</button>
+          </div>
+        </div>
+        <div id="applications-loading" class="hidden text-xs text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg">Loading applications...</div>
+        <div id="applications-empty" class="hidden text-xs text-slate-500 bg-slate-100 px-3 py-2 rounded-lg">Empty: no applications yet.</div>
+        <div id="applications-error" class="hidden text-xs text-rose-700 bg-rose-50 px-3 py-2 rounded-lg"></div>
+        <div id="applications-content" class="mono text-xs space-y-1"></div>
+      </article>
+
+      <!-- User Applications -->
+      <article class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-semibold text-sm">User Applications</h2>
+          <div class="flex items-center gap-1.5">
+            <input id="user-applications-user-id" type="number" placeholder="user_id" class="w-24 border border-slate-300 rounded-md px-2 py-1 text-xs mono" />
+            <button id="load-user-applications-btn" type="button" class="text-xs border border-slate-300 px-2.5 py-1 rounded-md hover:bg-slate-50">Load</button>
+          </div>
+        </div>
+        <div id="user-applications-loading" class="hidden text-xs text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg">Loading user applications...</div>
+        <div id="user-applications-empty" class="hidden text-xs text-slate-500 bg-slate-100 px-3 py-2 rounded-lg">Empty: no applications yet.</div>
+        <div id="user-applications-error" class="hidden text-xs text-rose-700 bg-rose-50 px-3 py-2 rounded-lg"></div>
+        <div id="UserApplications" class="mono text-xs space-y-1"></div>
+      </article>
+
+      <!-- User Progress -->
+      <article class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-semibold text-sm">User Progress</h2>
+          <div class="flex items-center gap-1.5">
+            <input id="progress-user-id" type="number" placeholder="user_id" class="w-24 border border-slate-300 rounded-md px-2 py-1 text-xs mono" />
+            <button id="load-progress-btn" type="button" class="text-xs border border-slate-300 px-2.5 py-1 rounded-md hover:bg-slate-50">Load</button>
+          </div>
+        </div>
+        <div id="progress-loading" class="hidden text-xs text-indigo-700 bg-indigo-50 px-3 py-2 rounded-lg">Loading user progress...</div>
+        <div id="progress-empty" class="hidden text-xs text-slate-500 bg-slate-100 px-3 py-2 rounded-lg">Empty: no progress records yet.</div>
+        <div id="progress-error" class="hidden text-xs text-rose-700 bg-rose-50 px-3 py-2 rounded-lg"></div>
+        <div id="progress-content" class="mono text-xs space-y-1"></div>
+      </article>
+    </section>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+```[cite: 1]
