@@ -47,69 +47,69 @@ async function apiRequest(endpoint, options = {}) {
   return data;
 }
 
-export function get(endpoint, options = {}) {
+export async function get(endpoint, options = {}) {
   return apiRequest(endpoint, { ...options, method: "GET" });
 }
 
-export function post(endpoint, body, options = {}) {
+export async function post(endpoint, body, options = {}) {
   return apiRequest(endpoint, { ...options, method: "POST", body });
 }
 
-export function put(endpoint, body, options = {}) {
+export async function put(endpoint, body, options = {}) {
   return apiRequest(endpoint, { ...options, method: "PUT", body });
 }
 
-export function del(endpoint, options = {}) {
+export async function del(endpoint, options = {}) {
   return apiRequest(endpoint, { ...options, method: "DELETE" });
 }
 
 // =========================================================================
 // CS Pathfinder (/tracks & /users/:id/progress)
 // =========================================================================
-export function getTracks() {
+export async function getTracks() {
   return get("/tracks");
 }
 
-export function getTrackById(trackId) {
+export async function getTrackById(trackId) {
   return get(`/tracks/${trackId}`);
 }
 
-export function getTrackSteps(trackId) {
+export async function getTrackSteps(trackId) {
   return get(`/tracks/${trackId}/steps`);
 }
 
-export function getUserProgress(userId) {
+export async function getUserProgress(userId) {
   return get(`/users/${userId}/progress`);
 }
 
-export function updateUserStepProgress(userId, stepId, status) {
+export async function updateUserStepProgress(userId, stepId, status) {
   return put(`/users/${userId}/progress/${stepId}`, { status });
 }
 
 // =========================================================================
 // Users (/users)
 // =========================================================================
-export function createUser({ full_name, email, role }) {
+export async function createUser({ full_name, email, role }) {
   return post("/users", { full_name, email, role });
 }
 
-export function getUserById(userId) {
+export async function getUserById(userId) {
   return get(`/users/${userId}`);
 }
 
 // =========================================================================
 // Projects (/projects)
 // =========================================================================
-export function getProjects(status) {
+export async function getProjects(status) {
   const query = status ? `?status=${encodeURIComponent(status)}` : "";
   return get(`/projects${query}`);
 }
 
-export function getProjectById(projectId) {
+export async function getProjectById(projectId) {
   return get(`/projects/${projectId}`);
 }
 
-export function createProject({ creator_id, title, status }) {
+export async function createProject({ creator_id, title, status }) {
   const payload = { creator_id, title };
   if (status !== undefined) {
     payload.status = status;
@@ -117,31 +117,31 @@ export function createProject({ creator_id, title, status }) {
   return post("/projects", payload);
 }
 
-export function updateProject(projectId, updates) {
+export async function updateProject(projectId, updates) {
   return put(`/projects/${projectId}`, updates);
 }
 
-export function deleteProject(projectId) {
+export async function deleteProject(projectId) {
   return del(`/projects/${projectId}`);
 }
 
 // =========================================================================
 // Applications (/projects/:id/applications, /users/:id/applications, /applications/:id)
 // =========================================================================
-export function applyToProject(projectId, applicantId) {
+export async function applyToProject(projectId, applicantId) {
   return post(`/projects/${projectId}/applications`, {
     applicant_id: applicantId,
   });
 }
 
-export function getProjectApplications(projectId) {
+export async function getProjectApplications(projectId) {
   return get(`/projects/${projectId}/applications`);
 }
 
-export function getUserApplications(userId) {
+export async function getUserApplications(userId) {
   return get(`/users/${userId}/applications`);
 }
 
-export function updateApplicationStatus(applicationId, status) {
+export async function updateApplicationStatus(applicationId, status) {
   return put(`/applications/${applicationId}`, { status });
 }
