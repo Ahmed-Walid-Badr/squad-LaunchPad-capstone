@@ -24,3 +24,16 @@ Feature 4 — Authentication & Roles (Weeks 16–20): Add user authentication an
 `index.html` — Landing Page & Value Proposition (overview of CS PathFinder and Project Marketplace, target audience highlights, and quick-start navigation)
 `dashboard.html` — Main Interactive Workspace (career path explorer, personalized recommendations, and filterable marketplace project feed)
 `details.html` — Item Inspection / Form Submission View (detailed view of a selected CS track or marketplace project, plus forms to post or apply to projects)
+
+## Backend Setup
+
+```powershell
+npm install
+npm run dev
+```
+
+The API runs at `http://localhost:5000/api`. CORS allows frontend requests from `http://localhost:3000`.
+
+Postman collection: `docs/postman_collection.json`
+
+CORS headers such as `Access-Control-Allow-Origin` tell the browser that the frontend on `http://localhost:3000` is allowed to read responses from the API on port 5000. `express.json()` then parses incoming JSON request bodies into `req.body`, so route handlers can validate and save the data sent by the frontend.
