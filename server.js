@@ -1,5 +1,6 @@
 
 const express = require("express");
+const cors = require("cors");
 
 const requestLogger = require("./middleware/requestLogger");
 
@@ -14,6 +15,7 @@ const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(requestLogger);
+app.use(cors({ origin: "http://localhost:3000" }));
 app.use(express.json());
 
 // Health Check
@@ -30,6 +32,19 @@ app.use("/api/tracks", trackRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/applications", applicationRoutes);
+
+// Malformed JSON handler
+app.use((error, req, res, next) => {
+    if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
+        return res.status(400).json({
+            error: {
+                status: 400,
+                message: "Invalid JSON body"
+            }
+        });
+    }
+    return next(error);
+});
 
 // 404 Handler
 app.use((req, res) => {
